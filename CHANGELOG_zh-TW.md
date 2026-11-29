@@ -4,6 +4,18 @@
 
 哪些項目已經在實機上驗證、哪些還沒有，記錄在 [docs/TESTING_zh-TW.md](docs/TESTING_zh-TW.md)。要判斷某一版能不能採用，那份文件比這一份有用。
 
+## [0.6.5] - 2026-11-29
+
+### 變更
+
+- **Proxmox VE 9.3 的「節點 > SAN」檢視現在會拒絕抹除這個 plugin 的磁碟**，限預設的 `shared` target 模式。plugin 會在 `pvesm add` 與每次 `pvesm set` 時，把 target 的 IQN 寫進 storage 的 `target` 設定，這個檢視就會把這個 storage 列為這些磁碟的擁有者。用較早版本新增的 storage，在下一次 `pvesm set <storeid>` 時才會寫入。**每個節點都要是 0.6.5 以上**：較舊的版本下一次寫入 storage 設定時，會把這個設定移除。`per-volume` 模式沒有辦法告訴這個檢視。
+- **Proxmox VE 9.3 的新增與編輯對話框**會把類型顯示為「QNAP (iSCSI)」，每個欄位都有標題，不常更動的欄位移到進階區。較舊的版本會忽略這些設定。
+- 新增 10 個單元測試，合計 298 個。
+
+### 文件
+
+- [docs/TESTING_zh-TW.md](docs/TESTING_zh-TW.md) 第 20 項：在真的 NAS 上，SAN 檢視是否會拒絕抹除。
+
 ## [0.6.4] - 2026-11-27
 
 ### 變更

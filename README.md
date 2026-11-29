@@ -42,7 +42,7 @@ a bug to fix:
 2. What does a QNAP LUN report as its SCSI vendor string?
 3. Does `authLogin.cgi` accept a POST? Every call this plugin makes is one.
 
-[docs/TESTING.md](docs/TESTING.md) lists all nineteen open items in the order
+[docs/TESTING.md](docs/TESTING.md) lists all twenty open items in the order
 they should be settled, with the commands for a first run.
 
 Every 0.x release is a prerelease. This notice comes down when there is a
@@ -161,8 +161,18 @@ The view decides whether a LUN is in use from Proxmox VE's own storages. It has
 no way to ask a third-party plugin, so a disk of this plugin counts as in use
 only while a process on that same node has it open. The disk of a stopped
 guest, a template, and a running guest's disk seen from another node can all be
-listed as `unused`, and Proxmox VE lets them be wiped. This plugin cannot tell
-the view otherwise; Proxmox VE has no way for a plugin to say so.
+listed as `unused`, and Proxmox VE lets them be wiped.
+
+With the default target mode (`shared`), the plugin writes the target's IQN
+into the storage's `target` setting, at `pvesm add` and at every `pvesm set`.
+The view then shows the storage as the owner of these disks and refuses to
+wipe them. A storage added with an earlier version gets it at its next
+`pvesm set <storeid>`. Two limits:
+
+* **Every node needs 0.6.5 or later.** An older version removes the setting
+  the next time it writes the storage configuration, for every node.
+* **In `per-volume` mode the view cannot be told**, because each disk has a
+  target of its own.
 
 Before acting on a LUN in that view, look it up on the NAS. Every LUN this
 plugin creates is named `pve-<storeid>-…`.

@@ -7,6 +7,28 @@ The register of what has been verified against real hardware, and what has not,
 is [docs/TESTING.md](docs/TESTING.md). It is more useful than this file for
 deciding whether to trust a given release.
 
+## [0.6.5] - 2026-11-29
+
+### Changed
+
+- **Proxmox VE 9.3's Node > SAN view now refuses to wipe this plugin's disks**,
+  in the default `shared` target mode. The plugin writes the target's IQN into
+  the storage's `target` setting at `pvesm add` and at every `pvesm set`, and
+  the view then shows the storage as the owner of these disks. A storage added
+  with an earlier version gets it at its next `pvesm set <storeid>`. **Every
+  node needs 0.6.5 or later**: an older version removes the setting the next
+  time it writes the storage configuration. In `per-volume` mode the view
+  cannot be told.
+- **The add and edit dialog of Proxmox VE 9.3** shows the type as
+  "QNAP (iSCSI)", gives every field a title, and moves the rarely changed ones
+  to the advanced section. Older versions ignore all of it.
+- 10 unit tests added, 298 in total.
+
+### Documentation
+
+- [docs/TESTING.md](docs/TESTING.md) item 20: whether the SAN view refuses a
+  wipe on a real NAS.
+
 ## [0.6.4] - 2026-11-27
 
 ### Changed

@@ -1,3 +1,14 @@
+jt-pve-storage-qnap (0.6.5-1) unstable; urgency=medium
+
+  * Changed: in shared target mode the storage's target setting carries the
+    target's IQN, so the Node > SAN view of Proxmox VE 9.3 refuses to wipe
+    this plugin's disks. Every node needs 0.6.5 or later.
+  * Changed: titles, advanced fields and a display name for the add and edit
+    dialog of Proxmox VE 9.3.
+  * 10 unit tests added, 298 in total.
+
+ -- Jason Cheng (Jason Tools) <jason@jason.tools>  Sun, 29 Nov 2026 07:58:02 +0800
+
 jt-pve-storage-qnap (0.6.4-1) unstable; urgency=medium
 
   * Changed: implements storage API 17 (Proxmox VE 9.3).

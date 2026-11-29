@@ -125,6 +125,17 @@ sub plugindata {
             'qnap-chap-password'        => 1,
             'qnap-mutual-chap-password' => 1,
         },
+
+        # The add and edit dialog Proxmox VE 9.3 builds from the schema. Older
+        # versions do not read these keys.
+        meta => { 'display-name' => 'QNAP (iSCSI)' },
+        'advanced-properties' => { map { $_ => 1 } qw(
+            qnap-port qnap-scheme qnap-protocol qnap-target-mode
+            qnap-mutual-chap-username qnap-mutual-chap-password
+            qnap-ssl-verify qnap-tls-ca qnap-status-timeout qnap-min-free
+            qnap-no-path-retry qnap-sector-size qnap-thin) },
+        # Written by the plugin, never by the operator: see _san_target.
+        'hidden-properties' => { target => 1 },
     };
 }
 
@@ -244,43 +255,51 @@ push @PVE::Storage::Plugin::SHARED_STORAGE, 'qnapsan';
 sub properties {
     return {
         'qnap-portal' => {
+            title => 'NAS address',
             description => "NAS management address. A comma-separated list is"
                          . " tried in order and rotated on failure.",
             type => 'string',
         },
         'qnap-port' => {
+            title => 'Management port',
             description => "Management port. Defaults to 443, the HTTPS admin"
                          . " port; QTS's HTTP admin port is usually 8080.",
             type => 'integer', minimum => 1, maximum => 65535, default => 443,
         },
         'qnap-scheme' => {
+            title => 'Management protocol',
             description => "http or https for the management API. https is the"
                          . " default and the only one that does not put the"
                          . " password on the wire in clear.",
             type => 'string', enum => [ 'https', 'http' ], default => 'https',
         },
         'qnap-username' => {
+            title => 'NAS username',
             description => "NAS account. It must be an administrator: the"
                          . " Storage Manager and iSCSI CGIs are"
                          . " administrator-only. See docs/QNAP-ACCOUNT.md.",
             type => 'string',
         },
         'qnap-password' => {
+            title => 'NAS password',
             description => "Password for the NAS account.",
             type => 'string',
         },
         'qnap-pool' => {
+            title => 'Storage pool ID',
             description => "Storage pool ID that holds the LUNs: the number"
                          . " Storage & Snapshots shows, e.g. 1.",
             type => 'integer', minimum => 1,
         },
         'qnap-protocol' => {
+            title => 'SAN protocol',
             description => "SAN protocol. Only iSCSI is implemented; the option"
                          . " exists so that adding another one later does not"
                          . " require a new storage type.",
             type => 'string', enum => [ 'iscsi' ], default => 'iscsi',
         },
         'qnap-target-mode' => {
+            title => 'Target mode',
             description => "'shared' puts every LUN of this storage on one"
                          . " target, which is the default. 'per-volume'"
                          . " isolates each disk but consumes one target per"
@@ -288,6 +307,7 @@ sub properties {
             type => 'string', enum => [ 'shared', 'per-volume' ], default => 'shared',
         },
         'qnap-chap-username' => {
+            title => 'CHAP username',
             description => "CHAP username. This plugin does not set up"
                          . " per-initiator access on the target, so CHAP is the"
                          . " access control it relies on: set it unless the"
@@ -295,58 +315,69 @@ sub properties {
             type => 'string', optional => 1,
         },
         'qnap-chap-password' => {
+            title => 'CHAP password',
             description => "CHAP password.",
             type => 'string', optional => 1,
         },
         'qnap-mutual-chap-username' => {
+            title => 'Mutual CHAP username',
             description => "Mutual CHAP username. Authenticates the NAS to the"
                          . " node. Requires qnap-chap-username as well.",
             type => 'string', optional => 1,
         },
         'qnap-mutual-chap-password' => {
+            title => 'Mutual CHAP password',
             description => "Mutual CHAP password.",
             type => 'string', optional => 1,
         },
         'qnap-ssl-verify' => {
+            title => 'Verify certificate',
             description => "Verify the NAS certificate. Off by default because"
                          . " QTS ships a self-signed one and a default nobody"
                          . " can use protects nobody.",
             type => 'boolean', default => 0,
         },
         'qnap-tls-ca' => {
+            title => 'CA certificate file',
             description => "CA certificate file, for qnap-ssl-verify.",
             type => 'string', optional => 1,
         },
         'qnap-data-portals' => {
+            title => 'iSCSI data addresses',
             description => "iSCSI data addresses, comma-separated. Defaults to"
                          . " the management address. Two portals on one subnet"
                          . " need iface binding to be genuinely redundant.",
             type => 'string', optional => 1,
         },
         'qnap-status-timeout' => {
+            title => 'Status timeout',
             description => "Timeout in seconds for the health path, which runs"
                          . " every few seconds per node.",
             type => 'integer', minimum => 1, maximum => 60, default => 5,
         },
         'qnap-min-free' => {
+            title => 'Minimum free space (GiB)',
             description => "Refuse to allocate when the pool has less than this"
                          . " many GiB free. Thin LUNs can overcommit a pool,"
                          . " and a full pool affects every VM on it.",
             type => 'integer', minimum => 0, default => 10,
         },
         'qnap-no-path-retry' => {
+            title => 'multipath no_path_retry',
             description => "multipath no_path_retry. A number, never 'queue':"
                          . " queueing turns the loss of every path into a hang"
                          . " nothing can recover from.",
             type => 'integer', minimum => 1, maximum => 200, default => 18,
         },
         'qnap-sector-size' => {
+            title => 'Sector size',
             description => "Logical sector size for new LUNs. QTS offers 512"
                          . " and 4096; 512 is the safe default because some"
                          . " guest operating systems will not boot from 4Kn.",
             type => 'integer', enum => [ 512, 4096 ], default => 512,
         },
         'qnap-thin' => {
+            title => 'Thin LUNs',
             description => "Create thin LUNs. On by default: a thick LUN"
                          . " reserves its whole capacity at creation, which"
                          . " makes over-subscription impossible.",
@@ -389,6 +420,9 @@ sub options {
         'qnap-no-path-retry' => { optional => 1 },
         'qnap-sector-size'   => { optional => 1 },
         'qnap-thin'          => { optional => 1 },
+        # The in-tree iSCSI plugin's property, USED and never declared here (a
+        # second declaration stops PVE loading the plugin). See _san_target.
+        target   => { optional => 1 },
         nodes    => { optional => 1 },
         shared   => { optional => 1 },
         disable  => { optional => 1 },
@@ -698,6 +732,36 @@ sub _nas_is_zfs {
 # The only place a constraint on the DATA can be enforced rather than discovered
 # later. Everything refused here would otherwise surface at the first
 # allocation, or at the first snapshot, or never.
+# WHAT KEEPS PROXMOX VE 9.3's NODE > SAN VIEW FROM WIPING THESE DISKS.
+#
+# That view treats a LUN as belonging to a storage when the storage's `target`
+# is the target the node's session to the LUN is on, and the storage serves
+# disk images. It asks no plugin, and nothing else marks a third-party LUN as
+# used: a stopped guest's disk is listed as unused and can be wiped. So the
+# shared target's IQN is written into the storage's `target`, at `pvesm add`
+# and at every `pvesm set`. Outside the SAN view (which also names the storage
+# as the owner) and the check before an LVM is created on a LUN, Proxmox VE
+# reads `target` only for storages of type iscsi.
+#
+# Only in `shared` mode. In `per-volume` mode there is a target per disk and
+# one value cannot name them; the key is removed rather than left naming a
+# target that protects nothing.
+#
+# A node running a version of this plugin that does not list `target` drops
+# it the next time it writes storage.cfg, for every node. The documents say to
+# upgrade every node.
+sub _san_target {
+    my ($class, $scfg, $iqn) = @_;
+    if (($scfg->{'qnap-target-mode'} // 'shared') ne 'shared') {
+        delete $scfg->{target};
+    } elsif (defined $iqn) {
+        $scfg->{target} = $iqn;
+    }
+    # Shared, and the IQN could not be read this time: whatever is there
+    # stays. "Could not ask" must not remove the protection.
+    return;
+}
+
 sub on_add_hook {
     my ($class, $storeid, $scfg, %sensitive) = @_;
 
@@ -758,6 +822,8 @@ sub on_add_hook {
     # — says so while the operator is still adding the storage.
     my $t = $class->_ensure_target($api, $storeid, $scfg, undef, \%creds);
     print "storage '$storeid': using iSCSI target '$t->{name}' ($t->{iqn}).\n";
+    # $scfg is the section PVE writes once this returns.
+    $class->_san_target($scfg, $t->{iqn});
 
     warn "storage '$storeid': no CHAP is configured. This plugin does not set"
        . " up per-initiator access on the target, so CHAP is what restricts who"
@@ -915,7 +981,14 @@ sub on_update_hook_full {
     delete $effective{$_} for @{ $delete // [] };
     %effective = (%effective, %{ $opts // {} });
 
-    $class->_revalidate($storeid, \%effective, $creds);
+    my $iqn = $class->_revalidate($storeid, \%effective, $creds);
+    # Into the LIVE hash, as with the credentials above. A `target` the
+    # operator passed is overwritten: only the real IQN protects anything.
+    $class->_san_target(\%effective, $iqn);
+    if (exists $effective{target}) { $scfg->{target} = $effective{target} }
+    else { delete $scfg->{target} }
+    delete $opts->{target} if $opts;
+    @$delete = grep { $_ ne 'target' } @$delete if $delete;
     return;
 }
 
@@ -989,6 +1062,7 @@ sub _revalidate {
     my $api = $class->_api($storeid, $scfg, creds => $creds);
     PVE::Storage::Custom::QNAP::Health::assert_usable($api,
         pool_id => $class->_pool($scfg), quiet => 1);
+    my $shared_iqn;
     $class->_remember_nas_kind($storeid, $api);
 
     # Push everything this plugin owns but cannot read back, on EVERY target
@@ -1012,10 +1086,12 @@ sub _revalidate {
         my $targets = defined $prefix ? eval { $tgt->list } : undef;
         my $n = 0;
         my %chap = $class->_chap($storeid, $scfg, $creds);
+        my $shared = PVE::Storage::Custom::QNAP::Naming::target_name($storeid);
 
         for my $t (@{ $targets // [] }) {
             my $name = $t->{name} // '';
             next if index($name, $prefix) != 0;
+            $shared_iqn = $t->{iqn} if $name eq $shared;
             eval { $tgt->push_settings($t, %chap); $n++ };
             warn "storage '$storeid': could not re-apply settings to target"
                . " '$name': $@" if $@;
@@ -1041,7 +1117,8 @@ sub _revalidate {
     # so the credential latch and the once-only warnings both reset.
     PVE::Storage::Custom::QNAP::API::clear_credential_latch($storeid);
     PVE::Storage::Custom::QNAP::Health::clear_warnings($storeid);
-    return;
+    # The shared target's IQN, for _san_target, or undef.
+    return $shared_iqn;
 }
 
 # ---------------------------------------------------------------------------

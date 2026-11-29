@@ -198,6 +198,14 @@ WWID and no vendor string was seen.
     (`qm disk move <vmid> scsi0 <storage>`), and start the guest after each
     move.
 
+20. **Does 9.3's Node > SAN view refuse to wipe a disk of this plugin?** The
+    plugin writes the shared target's IQN into the storage's `target`, and
+    9.3's own check was seen to refuse a wipe when that equals the target of
+    the LUN's session. Whether the session's target name is spelled exactly
+    as the NAS reports the IQN is unmeasured. To check: on a 9.3 node with a
+    disk of a stopped guest, open Node > SAN; the disk should show the
+    storage as its owner, and Wipe should be refused.
+
 ---
 
 ## The first run, in order

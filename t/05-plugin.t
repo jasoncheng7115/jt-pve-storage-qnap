@@ -14,7 +14,7 @@ BEGIN {
         or plan skip_all => 'Proxmox VE is not installed on this machine';
 }
 
-plan tests => 82;
+plan tests => 92;
 
 use PVE::Storage;
 use PVE::Storage::Custom::QNAPSANPlugin;
@@ -399,4 +399,38 @@ is($P->APIVERSION_MAX, 17, 'the API is implemented up to 17');
     $lun_size = 4096;
     eval { $P->volume_export({}, 's', $out, 'vm-1-disk-0', 'raw+size') };
     is($@, '', 'and one from a device as large as its LUN goes through');
+}
+
+# ---------------------------------------------------------------------------
+# PVE 9.3's SAN view: `target` names the shared target
+# ---------------------------------------------------------------------------
+{
+    my %o = %{ $P->options };
+    ok($o{target} && $o{target}{optional}, '`target` is an optional option');
+    ok(!exists $P->properties->{target}, 'and is not declared here: a second declaration stops PVE loading the plugin');
+    is($P->plugindata->{'hidden-properties'}{target}, 1, 'and is not shown in the dialog');
+
+    my $s = {};
+    $P->_san_target($s, 'iqn.x:qnap1');
+    is($s->{target}, 'iqn.x:qnap1', 'shared mode: the shared IQN is written');
+    $P->_san_target($s, undef);
+    is($s->{target}, 'iqn.x:qnap1', 'an IQN that could not be read leaves it alone');
+    $s->{'qnap-target-mode'} = 'per-volume';
+    $P->_san_target($s, 'iqn.x:qnap1');
+    ok(!exists $s->{target}, 'per-volume mode: removed, one value cannot name a target per disk');
+
+    # on_update_hook_full writes it into the LIVE hash and keeps the operator
+    # from setting or deleting it.
+    no warnings 'redefine';
+    local *PVE::Storage::Custom::QNAPSANPlugin::_update_creds = sub { {} };
+    local *PVE::Storage::Custom::QNAPSANPlugin::_revalidate = sub { 'iqn.real:qnap1' };
+    my $live = { 'qnap-portal' => 'nas' };
+    my $opts = { target => 'iqn.wrong' };
+    $P->on_update_hook_full('qnap1', $live, $opts, undef, {});
+    is($live->{target}, 'iqn.real:qnap1', 'pvesm set writes the real IQN');
+    ok(!exists $opts->{target}, 'and an IQN the operator passed is not applied over it');
+    my $del = [ 'target', 'qnap-thin' ];
+    $P->on_update_hook_full('qnap1', $live, {}, $del, {});
+    is_deeply($del, [ 'qnap-thin' ], 'a delete of `target` is dropped, others kept');
+    is($live->{target}, 'iqn.real:qnap1', 'so the protection stays');
 }
